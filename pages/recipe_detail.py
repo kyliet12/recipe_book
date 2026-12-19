@@ -42,39 +42,57 @@ def show_recipe_detail(data: dict) -> None:
         st.query_params["folder"] = folder
         st.rerun()
 
-    render_recipe_detail_image(selected_recipe.get("image"))
+    # ── Top section: image + meta side by side ───────────────────────────────
+    has_image = bool(selected_recipe.get("image"))
 
-    if selected_recipe.get("description"):
-        st.markdown(f"*{selected_recipe['description']}*")
+    if has_image:
+        img_col, meta_col = st.columns([2, 3], gap="large")
+    else:
+        meta_col = st.container()
 
-    meta_cols = st.columns(3)
-    if selected_recipe.get("servings"):
-        meta_cols[0].metric("Servings", selected_recipe["servings"])
-    if selected_recipe.get("prep_time"):
-        meta_cols[1].metric("Prep Time", selected_recipe["prep_time"])
-    if selected_recipe.get("cook_time"):
-        meta_cols[2].metric("Cook Time", selected_recipe["cook_time"])
+    if has_image:
+        with img_col:
+            render_recipe_detail_image(selected_recipe.get("image"))
 
-    if selected_recipe.get("ingredients"):
-        st.subheader("Ingredients")
-        
-        # Split the string by newlines and create a checkbox for each!
-        ingredient_lines = selected_recipe["ingredients"].split('\n')
-        for i, line in enumerate(ingredient_lines):
-            if line.strip():
-                # The unique key is required so Streamlit tracks each box separately
-                st.checkbox(line.strip(), key=f"ingredient_{selected_idx}_{i}")
+    with meta_col:
+        if selected_recipe.get("description"):
+            st.markdown(f"*{selected_recipe['description']}*")
 
-    if selected_recipe.get("instructions"):
-        st.subheader("Instructions")
-        st.markdown(format_instructions_for_display(selected_recipe["instructions"]))
+        meta_items = [
+            ("Servings",  selected_recipe.get("servings")),
+            ("Prep Time", selected_recipe.get("prep_time")),
+            ("Cook Time", selected_recipe.get("cook_time")),
+        ]
+        filled = [(label, val) for label, val in meta_items if val]
+        if filled:
+            m_cols = st.columns(len(filled))
+            for col, (label, val) in zip(m_cols, filled):
+                col.metric(label, val)
+
+        if selected_recipe.get("source_url"):
+            st.markdown(f"[🔗 Original recipe]({selected_recipe['source_url']})")
+
+    # ── Bottom section: ingredients + instructions side by side ──────────────
+    st.divider()
+
+    bottom_cols = st.columns(2, gap="large")
+
+    with bottom_cols[0]:
+        if selected_recipe.get("ingredients"):
+            st.subheader("Ingredients")
+            ingredient_lines = selected_recipe["ingredients"].split("\n")
+            for j, line in enumerate(ingredient_lines):
+                if line.strip():
+                    st.checkbox(line.strip(), key=f"ingredient_{selected_idx}_{j}")
+
+    with bottom_cols[1]:
+        if selected_recipe.get("instructions"):
+            st.subheader("Instructions")
+            st.markdown(format_instructions_for_display(selected_recipe["instructions"]))
 
     if selected_recipe.get("notes"):
         st.subheader("Notes & Tips")
         st.info(selected_recipe["notes"])
-
-    if selected_recipe.get("source_url"):
-        st.markdown(f"[🔗 Original recipe]({selected_recipe['source_url']})")
 
     st.divider()
     action_cols = st.columns(2)
