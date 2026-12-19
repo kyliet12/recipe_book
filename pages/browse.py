@@ -48,30 +48,58 @@ def show_browse(data: dict) -> None:
                     st.caption(tags_display)
 
             with st.expander("View recipe details", expanded=False):
-                render_recipe_detail_image(recipe.get("image"))
 
-                if recipe.get("description"):
-                    st.markdown(f"*{recipe['description']}*")
+                has_image = bool(recipe.get("image"))
 
-                meta_cols = st.columns(3)
-                if recipe.get("servings"):
-                    meta_cols[0].metric("Servings", recipe["servings"])
-                if recipe.get("prep_time"):
-                    meta_cols[1].metric("Prep Time", recipe["prep_time"])
-                if recipe.get("cook_time"):
-                    meta_cols[2].metric("Cook Time", recipe["cook_time"])
+                # ── Top section: image + meta side by side ──────────────────
+                if has_image:
+                    img_col, meta_col = st.columns([2, 3], gap="large")
+                else:
+                    meta_col = st.container()
 
-                if recipe.get("ingredients"):
-                    st.subheader("Ingredients")
-                    st.text(format_ingredients_for_display(recipe["ingredients"]))
+                if has_image:
+                    with img_col:
+                        render_recipe_detail_image(recipe.get("image"))
 
-                if recipe.get("instructions"):
-                    st.subheader("Instructions")
-                    st.markdown(format_instructions_for_display(recipe["instructions"]))
+                with meta_col:
+                    if recipe.get("description"):
+                        st.markdown(f"*{recipe['description']}*")
 
-                if recipe.get("source_url"):
-                    st.markdown(f"[🔗 Original recipe]({recipe['source_url']})")
+                    # Servings / times
+                    meta_items = [
+                        ("Servings",   recipe.get("servings")),
+                        ("Prep Time",  recipe.get("prep_time")),
+                        ("Cook Time",  recipe.get("cook_time")),
+                    ]
+                    filled = [(label, val) for label, val in meta_items if val]
+                    if filled:
+                        m_cols = st.columns(len(filled))
+                        for col, (label, val) in zip(m_cols, filled):
+                            col.metric(label, val)
 
+                    if recipe.get("source_url"):
+                        st.markdown(f"[🔗 Original recipe]({recipe['source_url']})")
+
+                # ── Bottom section: ingredients + instructions full width ────
+                st.divider()
+
+                bottom_cols = st.columns(2, gap="large")
+
+                with bottom_cols[0]:
+                    if recipe.get("ingredients"):
+                        st.subheader("Ingredients")
+                        st.text(format_ingredients_for_display(recipe["ingredients"]))
+
+                with bottom_cols[1]:
+                    if recipe.get("instructions"):
+                        st.subheader("Instructions")
+                        st.markdown(format_instructions_for_display(recipe["instructions"]))
+
+                if recipe.get("notes"):
+                    st.subheader("Notes")
+                    st.markdown(recipe["notes"])
+
+                st.divider()
                 action_cols = st.columns(2)
                 with action_cols[0]:
                     if st.button("✏️ Edit recipe", key=f"edit_{folder}_{i}", width="stretch"):
@@ -80,7 +108,6 @@ def show_browse(data: dict) -> None:
                             st.session_state.edit_recipe_index = global_idx
                             st.session_state.page = "edit_recipe"
                             st.rerun()
-
                 with action_cols[1]:
                     if st.button("🗑️ Delete recipe", key=f"delete_{folder}_{i}", width="stretch"):
                         global_idx = data.get("recipe_id_map", {}).get(id(recipe), -1)
